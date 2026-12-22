@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gatehouse — Secure Event Ticketing · Demo Concept</title>
+<meta name="description" content="Fictional demo concept: a premium secure event ticketing platform showcase — seat selection, cart, validated checkout, anti-fraud, RBAC, CSRF, CSP/HSTS, audit log, tests and a GitHub to Vercel pipeline. Static showcase, no live backend, no real payment.">
+<style>
+:root{
+  --bg:#090912; --bg2:#0e0e1a; --panel:#141424; --panel2:#1a1a2e; --line:rgba(244,241,234,.13);
+  --ink:#f4f1ea; --muted:#a9a6b8; --gold:#e8b44a; --gold2:#f6d488; --violet:#7c5cff; --violet2:#a78bfa;
+  --mint:#3ddc97; --rose:#ff6b81; --radius:20px;
+  --sans:Inter,ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --serif:Georgia,"Times New Roman",ui-serif,serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow-x:hidden}
+body{background:
+  radial-gradient(900px 520px at 85% -10%,rgba(124,92,255,.28),transparent 60%),
+  radial-gradient(760px 480px at -10% 22%,rgba(232,180,74,.16),transparent 55%),
+  linear-gradient(180deg,var(--bg),var(--bg2) 55%,var(--bg));}
+a{color:inherit}
+img,svg{max-width:100%}
+.wrap{width:min(1120px,100% - 32px);margin-inline:auto}
+.demo-bar{background:linear-gradient(90deg,var(--gold),var(--gold2));color:#1a1405;font-weight:700;font-size:.78rem;letter-spacing:.04em;text-align:center;padding:.5rem 1rem}
+header{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);background:rgba(9,9,18,.82);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:1rem;padding:.8rem 0}
+.logo{display:flex;align-items:center;gap:.6rem;font-weight:900;letter-spacing:.14em;text-decoration:none}
+.logo-mark{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,var(--gold),var(--violet));color:#0b0b14;font-size:1rem;flex:none}
+.logo small{display:block;letter-spacing:.22em;font-size:.58rem;color:var(--gold);font-weight:800}
+nav.links{display:none;gap:1.4rem;margin-left:auto}
+nav.links a{text-decoration:none;color:var(--muted);font-size:.92rem;font-weight:600}
+nav.links a:hover{color:var(--ink)}
+.cart-btn{margin-left:auto;display:inline-flex;align-items:center;gap:.5rem;background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:.55rem .95rem;font-weight:800;cursor:pointer;font-family:inherit}
+.cart-count{background:var(--gold);color:#1a1405;border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:.8rem;padding:0 .35rem}
+@media(min-width:820px){nav.links{display:flex}.cart-btn{margin-left:0}}
+/* ---------- hero ---------- */
+.hero{padding:2.6rem 0 2.2rem;display:grid;gap:2rem}
+.eyebrow{display:inline-flex;align-items:center;gap:.5rem;border:1px solid rgba(232,180,74,.45);color:var(--gold2);border-radius:999px;padding:.35rem .8rem;font-size:.74rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+h1{font-family:var(--serif);font-weight:500;font-size:clamp(2.35rem,9vw,4.6rem);line-height:1.02;margin:1rem 0 .9rem;letter-spacing:-.01em}
+h1 em{font-style:italic;color:var(--gold2)}
+h1 .vio{color:var(--violet2)}
+.lede{color:var(--muted);font-size:1.05rem;line-height:1.65;max-width:56ch;margin:0}
+.hero-cta{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.5rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:999px;padding:.85rem 1.35rem;font-weight:800;text-decoration:none;border:1px solid transparent;cursor:pointer;font-family:inherit;font-size:.95rem;transition:transform .25s ease,opacity .25s ease}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(0)}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1a1405}
+.btn-ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.hero-points{display:grid;gap:.55rem;margin-top:1.6rem;color:var(--muted);font-size:.92rem}
+.hero-points span{display:flex;gap:.55rem;align-items:flex-start}
+.tick{color:var(--mint);font-weight:900;flex:none}
+/* the shared object: one live ticket, hero -> cart -> success */
+.ticket-stage{perspective:1100px}
+.ticket{position:relative;border-radius:26px;padding:1.4rem;color:#14101f;background:linear-gradient(150deg,#fdf6e3,#f3dfae 52%,#e9c979);box-shadow:0 34px 70px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.25) inset;transform:rotate(-1.6deg);transition:transform .5s cubic-bezier(.2,.8,.2,1);will-change:transform;overflow:hidden}
+.ticket::before{content:"";position:absolute;inset:0;background:radial-gradient(420px 200px at 90% 0%,rgba(124,92,255,.35),transparent 60%);pointer-events:none}
+.ticket-top{display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;position:relative}
+.ticket-kicker{font-size:.66rem;font-weight:900;letter-spacing:.26em;text-transform:uppercase;color:#6b5410}
+.ticket h2{font-family:var(--serif);font-weight:500;font-size:clamp(1.7rem,6vw,2.5rem);margin:.35rem 0 .2rem;line-height:1.05}
+.ticket-sub{color:#4c3f16;font-size:.9rem;font-weight:600}
+.stub-badge{flex:none;background:#14101f;color:var(--gold2);border-radius:999px;padding:.4rem .75rem;font-size:.68rem;font-weight:900;letter-spacing:.16em}
+.ticket-grid{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:end;margin-top:1.2rem;position:relative}
+.ticket-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem}
+.ticket-meta small{display:block;font-size:.62rem;font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:#6b5410}
+.ticket-meta strong{font-size:.95rem;overflow-wrap:anywhere}
+.qr{width:92px;height:92px;background:#fff;border-radius:12px;padding:8px;display:grid;grid-template-columns:repeat(9,1fr);gap:2px;flex:none}
+.qr i{background:#14101f;border-radius:1px}
+.qr i.off{background:transparent}
+.perf{border-top:2px dashed rgba(20,16,31,.35);margin:1.15rem -1.4rem 0;padding:1rem 1.4rem 0;display:flex;justify-content:space-between;gap:1rem;align-items:center;position:relative}
+.barcode{display:flex;gap:2px;align-items:stretch;height:34px}
+.barcode i{background:#14101f;width:3px}
+.barcode i:nth-child(3n){width:6px}.barcode i:nth-child(4n){width:2px}
+.ticket-seats{font-family:var(--mono);font-size:.8rem;font-weight:700;text-align:right;overflow-wrap:anywhere}
+.ticket-note{margin:.8rem 0 0;font-size:.78rem;color:#5c4a12;font-weight:600;position:relative}
+@media(min-width:960px){.hero{grid-template-columns:1.05fr .95fr;align-items:center;padding:4rem 0 3rem}}
+/* ---------- sections ---------- */
+section{padding:2.6rem 0}
+.sec-head{max-width:72ch;margin-bottom:1.6rem}
+.sec-head .eyebrow{margin-bottom:.8rem}
+h2.sec{font-family:var(--serif);font-weight:500;font-size:clamp(1.8rem,6vw,2.7rem);margin:0 0 .6rem;line-height:1.1}
+.sec-head p{color:var(--muted);line-height:1.65;margin:0}
+.flow{display:grid;gap:.8rem}
+.flow-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:1.15rem}
+.flow-card b.num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgba(124,92,255,.2);color:var(--violet2);font-size:.85rem;margin-bottom:.6rem}
+.flow-card h3{margin:.1rem 0 .4rem;font-size:1.02rem}
+.flow-card p{margin:0;color:var(--muted);font-size:.92rem;line-height:1.6}
+@media(min-width:820px){.flow{grid-template-columns:repeat(4,1fr)}}
+/* events */
+.events{display:grid;gap:1rem}
+.event{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:1.25rem;color:var(--ink);cursor:pointer;font-family:inherit;width:100%;transition:transform .25s ease,border-color .25s ease}
+.event:hover{transform:translateY(-3px)}
+.event[aria-pressed="true"]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.event .tag{font-size:.68rem;font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:var(--violet2)}
+.event h3{font-family:var(--serif);font-weight:500;font-size:1.45rem;margin:.45rem 0 .35rem}
+.event p{color:var(--muted);margin:0 0 .9rem;line-height:1.55;font-size:.93rem}
+.event .from{font-weight:800;color:var(--gold2)}
+.event .from small{color:var(--muted);font-weight:600}
+@media(min-width:820px){.events{grid-template-columns:repeat(3,1fr)}}
+/* seat map + cart */
+.booking{display:grid;gap:1.2rem;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:1.25rem}
+.panel h3{margin:0 0 .4rem;font-size:1.1rem}
+.panel .hint{color:var(--muted);font-size:.9rem;line-height:1.6;margin:0 0 1rem}
+.stage{margin:0 auto 1.1rem;max-width:420px;text-align:center;background:linear-gradient(90deg,transparent,rgba(124,92,255,.35),transparent);border:1px solid rgba(167,139,250,.4);border-radius:12px 12px 40px 40px;padding:.55rem;font-size:.7rem;font-weight:900;letter-spacing:.34em;color:var(--violet2)}
+.seat-rows{display:grid;gap:.45rem}
+.seat-row{display:grid;grid-template-columns:20px repeat(10,minmax(0,1fr));gap:.35rem;align-items:center}
+.row-label{font-family:var(--mono);font-size:.78rem;color:var(--muted);text-align:center}
+.seat{aspect-ratio:1;border-radius:8px 8px 3px 3px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:.62rem;font-family:var(--mono);cursor:pointer;padding:0;display:grid;place-items:center;transition:transform .18s ease,opacity .18s ease;min-width:0}
+.seat:hover:not(:disabled){transform:translateY(-2px)}
+.seat.cat-premium{border-color:rgba(232,180,74,.65);color:var(--gold2)}
+.seat.cat-standard{border-color:rgba(167,139,250,.55);color:var(--violet2)}
+.seat.cat-balcony{border-color:rgba(61,220,151,.45);color:#8ff0c6}
+.seat[aria-pressed="true"]{background:var(--gold);color:#1a1405;border-color:var(--gold);font-weight:900}
+.seat:disabled{opacity:.28;cursor:not-allowed;text-decoration:line-through}
+.legend{display:flex;flex-wrap:wrap;gap:.9rem;margin-top:1rem;color:var(--muted);font-size:.83rem}
+.legend span{display:inline-flex;align-items:center;gap:.4rem}
+.dot{width:13px;height:13px;border-radius:4px;border:1px solid var(--line);display:inline-block}
+.dot.p{background:rgba(232,180,74,.35)}.dot.s{background:rgba(167,139,250,.35)}.dot.b{background:rgba(61,220,151,.3)}.dot.x{background:#2a2a3d;opacity:.5}.dot.sel{background:var(--gold)}
+.hold{display:flex;justify-content:space-between;gap:1rem;align-items:center;background:rgba(124,92,255,.12);border:1px solid rgba(167,139,250,.35);border-radius:14px;padding:.75rem 1rem;margin-bottom:1rem;font-size:.9rem}
+.hold strong{font-family:var(--mono);color:var(--violet2)}
+.cart-lines{display:grid;gap:.6rem;margin-bottom:1rem}
+.cart-line{display:flex;justify-content:space-between;gap:1rem;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:.75rem .95rem;font-size:.92rem}
+.cart-line small{display:block;color:var(--muted);margin-top:.15rem}
+.cart-line button{background:none;border:0;color:var(--rose);cursor:pointer;font-weight:800;font-family:inherit;padding:0}
+.totals{display:grid;gap:.45rem;border-top:1px dashed var(--line);padding-top:1rem;font-size:.94rem}
+.totals div{display:flex;justify-content:space-between;gap:1rem;color:var(--muted)}
+.totals .grand{color:var(--ink);font-size:1.12rem;font-weight:900}
+.empty{color:var(--muted);line-height:1.6;margin:0}
+@media(min-width:960px){.booking{grid-template-columns:1.25fr .75fr}.cart-panel{position:sticky;top:96px}}
+/* checkout */
+.checkout{display:grid;gap:1.2rem;align-items:start}
+.field{margin-bottom:1rem}
+label{display:block;font-weight:700;font-size:.9rem;margin-bottom:.4rem}
+input[type=text],input[type=email],input[type=tel]{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:14px;color:var(--ink);padding:.85rem 1rem;font-family:inherit;font-size:1rem}
+input:focus{outline:2px solid var(--violet);outline-offset:1px;border-color:transparent}
+input[aria-invalid="true"]{border-color:var(--rose)}
+.err{color:var(--rose);font-size:.85rem;margin:.4rem 0 0;min-height:0}
+.check{display:flex;gap:.65rem;align-items:flex-start;color:var(--muted);font-size:.92rem;line-height:1.55}
+.check input{width:20px;height:20px;flex:none;margin-top:.1rem;accent-color:var(--gold)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.form-status{border-radius:14px;padding:.9rem 1rem;line-height:1.6;font-size:.93rem;margin-top:1rem}
+.form-status.bad{background:rgba(255,107,129,.12);border:1px solid rgba(255,107,129,.45)}
+.form-status.good{background:rgba(61,220,151,.1);border:1px solid rgba(61,220,151,.45)}
+.mono{font-family:var(--mono);overflow-wrap:anywhere}
+@media(min-width:960px){.checkout{grid-template-columns:1fr 1fr}}
+/* security */
+.sec-grid{display:grid;gap:1rem}
+.sec-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:1.2rem}
+.sec-card .ico{font-size:1.35rem}
+.sec-card h3{margin:.55rem 0 .45rem;font-size:1.02rem}
+.sec-card p,.sec-card li{color:var(--muted);font-size:.92rem;line-height:1.65}
+.sec-card p{margin:0}
+.sec-card ul{margin:.5rem 0 0;padding-left:1.1rem}
+@media(min-width:820px){.sec-grid{grid-template-columns:repeat(3,1fr)}}
+.table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);margin-top:1rem;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.9rem}
+th,td{padding:.8rem 1rem;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--gold2);font-size:.74rem;letter-spacing:.14em;text-transform:uppercase}
+td{color:var(--muted)}td:first-child{color:var(--ink);font-weight:700}
+.yes{color:var(--mint);font-weight:800}.no{color:var(--rose);font-weight:800}.own{color:var(--gold2);font-weight:800}
+/* audit log */
+.audit{background:#0a0a14;border:1px solid var(--line);border-radius:var(--radius);padding:1.1rem;font-family:var(--mono);font-size:.8rem;line-height:1.75;max-height:300px;overflow:auto}
+.audit div{overflow-wrap:anywhere}
+.audit .t{color:var(--violet2)}.audit .ok{color:var(--mint)}.audit .warn{color:var(--gold2)}.audit .bad{color:var(--rose)}
+/* code tabs */
+.tabs{display:flex;gap:.5rem;overflow-x:auto;padding-bottom:.6rem;-webkit-overflow-scrolling:touch}
+.tab{flex:none;background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:.6rem 1.05rem;font-weight:800;cursor:pointer;font-family:inherit;font-size:.88rem}
+.tab[aria-selected="true"]{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+.code-panel{background:#0a0a14;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.code-panel .code-head{display:flex;justify-content:space-between;gap:1rem;padding:.8rem 1.1rem;border-bottom:1px solid var(--line);color:var(--muted);font-size:.83rem}
+pre{margin:0;padding:1.1rem;overflow-x:auto;font-family:var(--mono);font-size:.8rem;line-height:1.7;color:#d8d4c8;-webkit-overflow-scrolling:touch}
+.readme{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:1.3rem;line-height:1.7;color:var(--muted)}
+.readme h3{color:var(--ink);margin:1.2rem 0 .4rem}.readme h3:first-child{margin-top:0}
+.readme code{font-family:var(--mono);color:var(--gold2);font-size:.88em;overflow-wrap:anywhere}
+.readme ul{padding-left:1.15rem;margin:.4rem 0}
+footer{border-top:1px solid var(--line);padding:2.2rem 0 3rem;color:var(--muted);line-height:1.7;font-size:.92rem}
+footer .cols{display:grid;gap:1.2rem}
+@media(min-width:820px){footer .cols{grid-template-columns:1.4fr 1fr 1fr}}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+  .ticket{transform:none}
+}
+</style>
+</head>
+<body>
+<div class="demo-bar">DEMO CONCEPT — fictional platform, fictional events, demo prices. No real tickets, no real payment, no live backend.</div>
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="#top"><span class="logo-mark" aria-hidden="true">G</span><span>GATEHOUSE<small>SECURE TICKETING · DEMO</small></span></a>
+    <nav class="links" aria-label="Sections">
+      <a href="#events">Events</a><a href="#seats">Seats</a><a href="#checkout">Checkout</a><a href="#security">Security</a><a href="#architecture">Architecture</a>
+    </nav>
+    <button class="cart-btn" id="cartBtn" type="button" aria-label="Go to cart">Cart <span class="cart-count" id="cartCount">0</span></button>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO -->
+  <div class="wrap hero">
+    <div>
+      <span class="eyebrow">Fullstack security showcase</span>
+      <h1>Tickets that can&rsquo;t be <em>faked.</em><br>Seats that can&rsquo;t be <span class="vio">double-sold.</span></h1>
+      <p class="lede">Gatehouse is a fictional concept for a premium event-ticketing platform, built to show the engineering underneath the polish: transactional seat holds, validated checkout, anti-fraud rate limits, RBAC, CSRF protection, strict security headers and an audit trail for every sensitive action.</p>
+      <div class="hero-cta">
+        <a class="btn btn-gold" href="#seats">Pick your seats</a>
+        <a class="btn btn-ghost" href="#architecture">Read the architecture</a>
+      </div>
+      <div class="hero-points">
+        <span><span class="tick">✓</span> Seat holds with expiry — the same seat can never be sold twice.</span>
+        <span><span class="tick">✓</span> Signed, rotating QR tickets — a screenshot is not a ticket.</span>
+        <span><span class="tick">✓</span> Every admin and checkout action lands in an append-only audit log.</span>
+      </div>
+    </div>
+    <div class="ticket-stage">
+      <article class="ticket" id="heroTicket" aria-label="Live demo ticket preview">
+        <div class="ticket-top">
+          <div>
+            <div class="ticket-kicker">Gatehouse · Demo ticket</div>
+            <h2 id="ticketEvent">Atlas Nights — Live Session</h2>
+            <div class="ticket-sub" id="ticketVenue">Fictional venue · Demo Hall, Agadir (concept)</div>
+          </div>
+          <span class="stub-badge">DEMO</span>
+        </div>
+        <div class="ticket-grid">
+          <div class="ticket-meta">
+            <div><small>Date</small><strong id="ticketDate">Sat · Demo date</strong></div>
+            <div><small>Doors</small><strong>19:30</strong></div>
+            <div><small>Total</small><strong id="ticketTotal">0 MAD</strong></div>
+          </div>
+          <div class="qr" id="qr" aria-hidden="true"></div>
+        </div>
+        <div class="perf">
+          <div class="barcode" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="ticket-seats" id="ticketSeats">NO SEATS YET — PICK BELOW ↓</div>
+        </div>
+        <p class="ticket-note">This ticket is alive: it updates as you select seats. In production the QR is a short-lived signed token, verified server-side at the gate.</p>
+      </article>
+    </div>
+  </div>
+
+  <!-- FLOW -->
+  <section aria-labelledby="flow-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">How a purchase flows</span>
+        <h2 class="sec" id="flow-h">Four steps, each one defended.</h2>
+        <p>The happy path is short. The engineering is in what happens when two people want the same seat, a bot wants five hundred, or a request arrives forged.</p>
+      </div>
+      <div class="flow">
+        <div class="flow-card"><b class="num">1</b><h3>Hold</h3><p>Selecting seats creates a server-side hold with a 10-minute TTL inside a database transaction. Held seats disappear for everyone else — no double-selling, ever.</p></div>
+        <div class="flow-card"><b class="num">2</b><h3>Verify</h3><p>Checkout input is validated twice: instantly in the browser, then again on the server with a strict schema. The server never trusts the client&rsquo;s prices or totals.</p></div>
+        <div class="flow-card"><b class="num">3</b><h3>Pay (demo here)</h3><p>In production, payment runs through a PCI-compliant provider with idempotency keys, so a double-click or a retry can never charge twice. This demo charges nothing.</p></div>
+        <div class="flow-card"><b class="num">4</b><h3>Scan</h3><p>Each ticket carries a signed, rotating QR token. Gate staff verify it server-side; a copied screenshot expires in seconds and scans as already-used.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EVENTS -->
+  <section id="events" aria-labelledby="events-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Demo catalogue</span>
+        <h2 class="sec" id="events-h">Choose a fictional event.</h2>
+        <p>All events, venues and prices below are invented for this concept and labelled demo. Switching events resets the seat map and your hold — exactly as a real catalogue would.</p>
+      </div>
+      <div class="events" id="eventList"></div>
+    </div>
+  </section>
+
+  <!-- SEATS + CART -->
+  <section id="seats" aria-labelledby="seats-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Seat selection</span>
+        <h2 class="sec" id="seats-h">Pick seats. Watch the ticket.</h2>
+        <p>Three categories, a per-order cap of 8 seats (an anti-scalping control), and a hold timer. Greyed seats are shown as already taken in this demo data.</p>
+      </div>
+      <div class="booking">
+        <div class="panel">
+          <h3 id="mapTitle">Atlas Nights — Live Session</h3>
+          <p class="hint">Tap seats to select or release them. In production each tap is an authenticated, rate-limited API call that locks the seat row transactionally.</p>
+          <div class="stage" aria-hidden="true">STAGE</div>
+          <div class="seat-rows" id="seatRows" role="group" aria-label="Seat map"></div>
+          <div class="legend" aria-label="Seat categories">
+            <span><i class="dot p"></i> Premium · demo 450 MAD</span>
+            <span><i class="dot s"></i> Standard · demo 280 MAD</span>
+            <span><i class="dot b"></i> Balcony · demo 160 MAD</span>
+            <span><i class="dot sel"></i> Selected</span>
+            <span><i class="dot x"></i> Taken</span>
+          </div>
+          <p class="hint" id="seatMsg" role="status" style="margin:1rem 0 0"></p>
+        </div>
+        <aside class="panel cart-panel" id="cart" aria-labelledby="cart-h">
+          <h3 id="cart-h">Your cart</h3>
+          <p class="hint">Totals are recomputed on the server in production — the browser only displays them.</p>
+          <div class="hold" id="holdBox" hidden><span>Seats held for</span><strong id="holdTimer">10:00</strong></div>
+          <div class="cart-lines" id="cartLines"></div>
+          <p class="empty" id="cartEmpty">No seats yet. Pick seats on the map and they will appear here, on the hero ticket, and in the audit log below.</p>
+          <div class="totals" id="totals" hidden>
+            <div><span>Subtotal (demo)</span><span id="subTotal">0 MAD</span></div>
+            <div><span>Service fee · demo 5%</span><span id="feeTotal">0 MAD</span></div>
+            <div class="grand"><span>Total (demo)</span><span id="grandTotal">0 MAD</span></div>
+          </div>
+          <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.1rem">
+            <a class="btn btn-gold" href="#checkout" style="flex:1">Continue to checkout</a>
+            <button class="btn btn-ghost" id="clearCart" type="button">Clear</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHECKOUT -->
+  <section id="checkout" aria-labelledby="checkout-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Validated checkout</span>
+        <h2 class="sec" id="checkout-h">Try to break the form.</h2>
+        <p>Inline validation, a honeypot field for bots, and a visible rate-limit simulation: submit invalid data repeatedly and the demo will cool you down — the same pattern the API enforces per IP and per account.</p>
+      </div>
+      <div class="checkout">
+        <form class="panel" id="checkoutForm" novalidate>
+          <h3>Buyer details</h3>
+          <p class="hint">Demo only — nothing is sent anywhere, stored, or charged. Do not enter real payment data; there is no payment field by design.</p>
+          <div class="field">
+            <label for="fName">Full name</label>
+            <input id="fName" name="name" type="text" autocomplete="name" placeholder="e.g. Demo Buyer">
+            <p class="err" id="eName" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="fEmail">Email for the tickets</label>
+            <input id="fEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com">
+            <p class="err" id="eEmail" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="fPhone">Phone (Moroccan format)</label>
+            <input id="fPhone" name="phone" type="tel" autocomplete="tel" placeholder="+212 6XX XX XX XX">
+            <p class="err" id="ePhone" role="alert"></p>
+          </div>
+          <div class="hp" aria-hidden="true">
+            <label for="fWebsite">Website (leave empty)</label>
+            <input id="fWebsite" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
+          <div class="field">
+            <label class="check"><input id="fTerms" type="checkbox"> <span>I understand this is a fictional demo: no real ticket will be issued and no payment will be taken.</span></label>
+            <p class="err" id="eTerms" role="alert"></p>
+          </div>
+          <button class="btn btn-gold" id="submitBtn" type="submit" style="width:100%">Place demo order</button>
+          <div id="formStatus" aria-live="polite"></div>
+        </form>
+        <div>
+          <div class="panel" style="margin-bottom:1.2rem">
+            <h3>What the server checks again</h3>
+            <p class="hint" style="margin:0">Client validation is UX. Security lives server-side:</p>
+            <ul style="color:var(--muted);line-height:1.75;margin:.7rem 0 0;padding-left:1.15rem;font-size:.94rem">
+              <li>Schema validation (types, lengths, formats) — reject, never sanitise-and-hope.</li>
+              <li>Seat ownership: the hold must belong to your session and be unexpired.</li>
+              <li>Price recomputation from the catalogue — client totals are ignored.</li>
+              <li>CSRF token + SameSite session cookie on every state-changing request.</li>
+              <li>Idempotency key per checkout attempt — retries are safe.</li>
+              <li>Rate limits per IP, per account and per event (anti-scalping).</li>
+            </ul>
+          </div>
+          <div class="panel" id="successPanel" hidden>
+            <h3>Demo order confirmed</h3>
+            <p class="hint" id="successText"></p>
+            <p class="mono" id="successRef" style="color:var(--gold2);font-size:.9rem"></p>
+            <p class="hint" style="margin:0">In production this is where signed QR tickets are issued and emailed. Here, the hero ticket at the top is your receipt — scroll up and see your seats on it.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECURITY -->
+  <section id="security" aria-labelledby="security-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Security architecture</span>
+        <h2 class="sec" id="security-h">Designed like money moves through it.</h2>
+        <p>Ticketing is a fraud magnet: scalper bots, stolen cards, forged QRs, refund abuse. These are the controls this concept is built around — shown as design, since this page is a static showcase with no live backend.</p>
+      </div>
+      <div class="sec-grid">
+        <div class="sec-card"><div class="ico" aria-hidden="true">🔐</div><h3>Auth &amp; sessions</h3><p>Passwordless or OAuth sign-in, short-lived access tokens, rotating refresh tokens, HttpOnly + Secure + SameSite cookies. Sessions are revocable server-side; a stolen cookie has a short, killable life.</p></div>
+        <div class="sec-card"><div class="ico" aria-hidden="true">👥</div><h3>RBAC</h3><p>Four roles — guest, buyer, organizer, admin — enforced on the server for every route and every row. The UI hides buttons; the API is what actually says no. Matrix below.</p></div>
+        <div class="sec-card"><div class="ico" aria-hidden="true">🛡️</div><h3>CSRF</h3><p>State-changing requests require a per-session CSRF token (double-submit) on top of SameSite cookies. A forged cross-site POST fails before it touches the database.</p></div>
+        <div class="sec-card"><div class="ico" aria-hidden="true">🧱</div><h3>Security headers</h3><p>Strict Content-Security-Policy, HSTS with preload, X-Content-Type-Options, Referrer-Policy and frame denial — shipped as code in <span class="mono">vercel.json</span> / Next.js config, reviewed like code.</p></div>
+        <div class="sec-card"><div class="ico" aria-hidden="true">🤖</div><h3>Anti-fraud &amp; anti-bot</h3><ul><li>Token-bucket rate limits per IP, account and event</li><li>Per-order seat caps and velocity checks</li><li>Honeypot fields + timing signals on forms</li><li>Queue/waiting-room mode for high-demand drops</li><li>Device + payment-risk signals at checkout</li></ul></div>
+        <div class="sec-card"><div class="ico" aria-hidden="true">🎟️</div><h3>Unforgeable tickets</h3><p>QR payloads are signed (HMAC/Ed25519), bound to one order and one seat, rotate every few seconds in the wallet view, and flip to &ldquo;used&rdquo; atomically on first scan.</p></div>
+        <div class="sec-card"><div class="ico" aria-hidden="true">🧾</div><h3>Audit log</h3><p>Append-only records for holds, orders, refunds, role changes and gate scans — who, what, when, from where. The live demo log below mirrors the shape.</p></div>
+        <div class="sec-card"><div class="ico" aria-hidden="true">🔁</div><h3>Idempotency &amp; transactions</h3><p>Seat holds and orders run in serialisable transactions with unique constraints on (event, seat). Idempotency keys make payment retries safe instead of double charges.</p></div>
+        <div class="sec-card"><div class="ico" aria-hidden="true">🔑</div><h3>Secrets &amp; data</h3><p>No secrets in the repo or the client bundle — environment variables in the platform vault, least-privilege database roles, encrypted backups, PII minimised and access-logged.</p></div>
+      </div>
+
+      <div class="table-scroll" role="region" aria-label="Role based access control matrix" tabindex="0">
+        <table>
+          <thead><tr><th>Capability</th><th>Guest</th><th>Buyer</th><th>Organizer</th><th>Admin</th></tr></thead>
+          <tbody>
+            <tr><td>Browse events &amp; seat maps</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+            <tr><td>Hold seats &amp; check out</td><td class="no">No</td><td class="own">Own session</td><td class="own">Own session</td><td class="yes">Yes</td></tr>
+            <tr><td>View / transfer tickets</td><td class="no">No</td><td class="own">Own only</td><td class="no">No</td><td class="yes">Yes</td></tr>
+            <tr><td>Create &amp; edit events</td><td class="no">No</td><td class="no">No</td><td class="own">Own events</td><td class="yes">Yes</td></tr>
+            <tr><td>Gate scanning</td><td class="no">No</td><td class="no">No</td><td class="own">Own events</td><td class="yes">Yes</td></tr>
+            <tr><td>Refunds</td><td class="no">No</td><td class="no">Request only</td><td class="own">Own events</td><td class="yes">Yes</td></tr>
+            <tr><td>Roles, audit log, settings</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="yes">Yes</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:1.6rem">
+        <h3 style="margin:0 0 .5rem">Live demo audit log</h3>
+        <p style="color:var(--muted);line-height:1.65;margin:0 0 .9rem;max-width:72ch">Every action you take on this page appends a line here — seat holds, releases, validation failures, rate-limit trips, the demo order. In production this stream is written server-side, append-only, and shipped to log storage the app itself cannot rewrite.</p>
+        <div class="audit" id="auditLog" aria-live="polite" aria-label="Demo audit log"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARCHITECTURE -->
+  <section id="architecture" aria-labelledby="arch-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">README · Architecture</span>
+        <h2 class="sec" id="arch-h">The code behind the concept.</h2>
+        <p>Illustrative production snippets — the patterns this demo is designed around. This page itself is a static showcase (no live backend, no database, no payment); the snippets show how the real system would be built and shipped.</p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Architecture code samples">
+        <button class="tab" role="tab" aria-selected="true" data-tab="validation" id="tab-validation">Validation</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="headers" id="tab-headers">Security headers</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="ratelimit" id="tab-ratelimit">Rate limiting</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="tests" id="tab-tests">Tests</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="pipeline" id="tab-pipeline">GitHub → Vercel</button>
+      </div>
+
+      <div class="code-panel" data-panel="validation" role="tabpanel" aria-labelledby="tab-validation">
+        <div class="code-head"><span>server/checkout.ts — schema-first, server re-validates everything</span><span>TypeScript · Zod</span></div>
+<pre><code>import { z } from "zod";
+
+const Checkout = z.object({
+  name:  z.string().trim().min(2).max(80),
+  email: z.string().email().max(254),
+  phone: z.string().regex(/^\+212[5-7]\d{8}$/),
+  seatIds: z.array(z.string().uuid()).min(1).max(8), // anti-scalping cap
+  idempotencyKey: z.string().uuid(),
+  website: z.literal(""), // honeypot: humans leave it empty
+}).strict(); // unknown fields are rejected, not ignored
+
+export async function POST(req: Request) {
+  const session = await requireSession(req);          // auth
+  assertCsrf(req, session);                           // CSRF token
+  await rateLimit(`checkout:${session.userId}`, 5, "1m");
+
+  const body = Checkout.parse(await req.json());      // throws → 400
+  // Prices are NEVER read from the client:
+  const order = await db.transaction(async (tx) =&gt; {
+    const seats = await tx.seats.lockHeldBy(session.id, body.seatIds);
+    if (seats.length !== body.seatIds.length) throw conflict("hold expired");
+    return tx.orders.create({ seats, total: priceOf(seats) });
+  });
+  await audit("order.created", session.userId, order.id);
+  return Response.json({ orderId: order.id }, { status: 201 });
+}</code></pre>
+      </div>
+
+      <div class="code-panel" data-panel="headers" role="tabpanel" aria-labelledby="tab-headers" hidden>
+        <div class="code-head"><span>vercel.json — headers as reviewed code, applied at the edge</span><span>JSON</span></div>
+<pre><code>{
+  "headers": [{
+    "source": "/(.*)",
+    "headers": [
+      { "key": "Content-Security-Policy",
+        "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.payments.example; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" },
+      { "key": "Strict-Transport-Security",
+        "value": "max-age=63072000; includeSubDomains; preload" },
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+      { "key": "Permissions-Policy",
+        "value": "camera=(), microphone=(), geolocation=()" },
+      { "key": "X-Frame-Options", "value": "DENY" }
+    ]
+  }]
+}
+// Session cookie: HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=900
+// Static export mindset: the marketing/catalogue pages prerender to
+// static HTML; only holds, checkout and gate-scan hit the API.</code></pre>
+      </div>
+
+      <div class="code-panel" data-panel="ratelimit" role="tabpanel" aria-labelledby="tab-ratelimit" hidden>
+        <div class="code-head"><span>middleware/rate-limit.ts — token bucket, layered keys</span><span>TypeScript</span></div>
+<pre><code>// Layered limits: a bot must defeat all three, not just one.
+const RULES = [
+  { key: (r) =&gt; `ip:${r.ip}`,            limit: 60, window: "1m" },
+  { key: (r) =&gt; `user:${r.userId}`,      limit: 20, window: "1m" },
+  { key: (r) =&gt; `event:${r.eventId}:${r.userId}`, limit: 8, window: "10m" },
+];
+
+export async function rateLimit(req: Request) {
+  for (const rule of RULES) {
+    const { remaining, resetAt } = await bucket.consume(rule.key(req), rule);
+    if (remaining &lt; 0) {
+      await audit("ratelimit.trip", req.userId, rule.key(req));
+      return new Response("Too many requests", {
+        status: 429,
+        headers: { "Retry-After": String(secondsUntil(resetAt)) },
+      });
+    }
+  }
+}
+// Plus: exponential backoff on auth, queue mode for hot drops,
+// velocity checks (orders/hour, cards/account) feeding a risk score
+// that can step a checkout up to manual review instead of declining.</code></pre>
+      </div>
+
+      <div class="code-panel" data-panel="tests" role="tabpanel" aria-labelledby="tab-tests" hidden>
+        <div class="code-head"><span>tests/checkout.test.ts — the attacks are the test cases</span><span>Vitest</span></div>
+<pre><code>describe("checkout security", () =&gt; {
+  it("rejects a tampered total from the client", async () =&gt; {
+    const res = await checkout({ ...valid, total: 1 });
+    expect(res.status).toBe(400); // .strict() schema: unknown field
+  });
+
+  it("never sells the same seat twice under concurrency", async () =&gt; {
+    const [a, b] = await Promise.all([hold("A1"), hold("A1")]);
+    expect([a.status, b.status].sort()).toEqual([201, 409]);
+  });
+
+  it("blocks checkout without a CSRF token", async () =&gt; {
+    expect((await checkout(valid, { csrf: null })).status).toBe(403);
+  });
+
+  it("rate-limits credential stuffing", async () =&gt; {
+    for (let i = 0; i &lt; 6; i++) await login(wrongPassword);
+    expect((await login(wrongPassword)).status).toBe(429);
+  });
+
+  it("buyer cannot refund another buyer's order (RBAC)", async () =&gt; {
+    expect((await refund(otherUsersOrder, asBuyer)).status).toBe(403);
+  });
+
+  it("a scanned ticket cannot be scanned again", async () =&gt; {
+    await scan(ticket); expect((await scan(ticket)).status).toBe(409);
+  });
+});
+// CI gate: unit + integration + e2e, dependency audit, secret scan.
+// A red security test blocks the deploy — no exceptions, no overrides.</code></pre>
+      </div>
+
+      <div class="code-panel" data-panel="pipeline" role="tabpanel" aria-labelledby="tab-pipeline" hidden>
+        <div class="code-head"><span>.github/workflows/deploy.yml — push → test → preview → production</span><span>YAML</span></div>
+<pre><code>name: CI / Deploy
+on:
+  push: { branches: [main] }
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint &amp;&amp; npm run typecheck
+      - run: npm test              # incl. the security suite
+      - run: npm audit --audit-level=high
+      - run: npm run build         # static export + API routes
+
+  deploy:
+    needs: verify                  # nothing ships red
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # PRs get a Vercel preview URL; main promotes to production.
+      # Secrets live in GitHub/Vercel env vaults — never in the repo.
+      - run: npx vercel deploy --prebuilt ${{ github.ref == 'refs/heads/main' &amp;&amp; '--prod' || '' }}
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}</code></pre>
+      </div>
+
+      <div class="readme" style="margin-top:1.4rem">
+        <h3>README — architecture in one page</h3>
+        <p><strong style="color:var(--ink)">What this is.</strong> A fictional concept and static showcase. The seat map, cart, validation, rate-limit simulation and audit log run entirely in your browser; there is no live backend, database, login or payment behind this page, and no data leaves your device.</p>
+        <h3>How the production version is structured</h3>
+        <ul>
+          <li><strong style="color:var(--ink)">Frontend:</strong> static-exported catalogue/event pages (fast, cacheable, Vercel-ready) with interactive islands for the seat map and checkout.</li>
+          <li><strong style="color:var(--ink)">API:</strong> authenticated route handlers for holds, checkout, transfers and gate scanning; every handler runs auth → RBAC → CSRF → rate-limit → schema validation, in that order.</li>
+          <li><strong style="color:var(--ink)">Data:</strong> Postgres with a unique constraint on <code>(event_id, seat_id)</code>, transactional holds with TTL, append-only <code>audit_log</code> table, least-privilege roles per service.</li>
+          <li><strong style="color:var(--ink)">Payments:</strong> hosted fields from a PCI-compliant provider — card data never touches this codebase — with idempotency keys and signed webhooks.</li>
+          <li><strong style="color:var(--ink)">Tickets:</strong> signed rotating QR tokens, verified server-side at the gate, single-use by atomic state flip.</li>
+          <li><strong style="color:var(--ink)">Delivery:</strong> GitHub Actions runs lint, types, tests (including the security suite), dependency audit and build; Vercel preview per PR, production on merge to <code>main</code>.</li>
+        </ul>
+        <h3>Honest scope</h3>
+        <p>Demo prices, events and the WhatsApp number in the footer are placeholders. Controls described here are the design this concept demonstrates — not claims about a running production system.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section aria-labelledby="faq-h" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Questions</span>
+        <h2 class="sec" id="faq-h">Before you ask.</h2>
+      </div>
+      <div class="sec-grid">
+        <div class="sec-card"><h3>Is this a real ticketing service?</h3><p>No. Gatehouse is a fictional concept built as a portfolio sample. Events, venues and prices are invented and labelled demo throughout.</p></div>
+        <div class="sec-card"><h3>Can I actually buy a ticket here?</h3><p>No — there is no payment field, no backend and no ticket issuance. The checkout demonstrates validation and rate limiting only, entirely in your browser.</p></div>
+        <div class="sec-card"><h3>What would the real build add?</h3><p>Auth with RBAC, a transactional seat-hold API, a PCI-compliant payment provider, signed QR issuance, gate-scanning apps and the CI/CD pipeline shown above.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap cols">
+    <div>
+      <a class="logo" href="#top" style="margin-bottom:.7rem"><span class="logo-mark" aria-hidden="true">G</span><span>GATEHOUSE<small>SECURE TICKETING · DEMO</small></span></a>
+      <p style="margin:.6rem 0 0">A fictional concept sample demonstrating secure fullstack architecture for event ticketing. Static showcase — no live backend, no real events, no real payment.</p>
+    </div>
+    <div>
+      <strong style="color:var(--ink)">Explore</strong>
+      <p style="margin:.6rem 0 0"><a href="#events">Demo events</a><br><a href="#seats">Seat map</a><br><a href="#security">Security design</a><br><a href="#architecture">Architecture &amp; code</a></p>
+    </div>
+    <div>
+      <strong style="color:var(--ink)">Contact (demo placeholder)</strong>
+      <p style="margin:.6rem 0 0">WhatsApp: +212 600-000000<br><span style="font-size:.85rem">(placeholder number for this demo — not a real line)</span><br>Email: demo@example.com</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var MAX_SEATS = 8, HOLD_SECONDS = 600, FEE_RATE = 0.05;
+  var CATEGORIES = {
+    premium:  { label: "Premium",  price: 450 },
+    standard: { label: "Standard", price: 280 },
+    balcony:  { label: "Balcony",  price: 160 }
+  };
+  var EVENTS = [
+    { id:"atlas", tag:"Live session · Demo", name:"Atlas Nights — Live Session",
+      venue:"Fictional venue · Demo Hall, Agadir (concept)", date:"Sat · Demo date",
+      blurb:"An invented evening of live music used to demo the full flow: hold, validate, sign, scan.",
+      from:160, seed:7 },
+    { id:"sahara", tag:"Theatre · Demo", name:"Sahara Monologues (Fictional Play)",
+      venue:"Fictional venue · Concept Theatre (demo)", date:"Fri · Demo date",
+      blurb:"A made-up theatre production showing how category pricing and balcony inventory behave.",
+      from:160, seed:13 },
+    { id:"medina", tag:"Conference · Demo", name:"Medina Tech Summit (Concept)",
+      venue:"Fictional venue · Demo Convention Space", date:"Thu · Demo date",
+      blurb:"A fictional one-day summit — the same seat engine, pointed at conferences instead of concerts.",
+      from:160, seed:29 }
+  ];
+  var ROWS = [
+    { row:"A", cat:"premium" }, { row:"B", cat:"premium" },
+    { row:"C", cat:"standard" }, { row:"D", cat:"standard" },
+    { row:"E", cat:"balcony" }, { row:"F", cat:"balcony" }
+  ];
+
+  var state = { event: EVENTS[0], selected: new Map(), holdLeft: 0, holdTimer: null, attempts: [], cooldownUntil: 0 };
+
+  function $(id){ return document.getElementById(id); }
+  function money(n){ return n.toLocaleString("en-US") + " MAD"; }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+  /* ---------- audit log ---------- */
+  function audit(kind, msg){
+    var log = $("auditLog"); if(!log) return;
+    var now = new Date();
+    var time = now.toTimeString().slice(0,8);
+    var div = document.createElement("div");
+    div.innerHTML = '<span class="t">' + time + '</span> <span class="' + kind + '">' + esc(msg) + "</span>";
+    log.appendChild(div);
+    while(log.children.length > 60) log.removeChild(log.firstChild);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  /* ---------- decorative QR (deterministic pattern, not a real code) ---------- */
+  function drawQr(seedText){
+    var qr = $("qr"); qr.innerHTML = "";
+    var h = 2166136261;
+    for(var i=0;i<seedText.length;i++){ h ^= seedText.charCodeAt(i); h = Math.imul(h, 16777619); }
+    for(var n=0;n<81;n++){
+      h ^= h << 13; h ^= h >>> 17; h ^= h << 5;
+      var cell = document.createElement("i");
+      var x = n % 9, y = Math.floor(n / 9);
+      var finder = (x<3 && y<3) || (x>5 && y<3) || (x<3 && y>5);
+      if(!finder && (h & 1) === 0) cell.className = "off";
+      qr.appendChild(cell);
+    }
+  }
+
+  /* ---------- events ---------- */
+  function renderEvents(){
+    var list = $("eventList"); list.innerHTML = "";
+    EVENTS.forEach(function(ev){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "event";
+      b.setAttribute("aria-pressed", ev.id === state.event.id ? "true" : "false");
+      b.innerHTML = '<span class="tag">' + esc(ev.tag) + "</span><h3>" + esc(ev.name) + "</h3><p>" +
+        esc(ev.blurb) + '</p><span class="from">from demo ' + money(ev.from) + " <small>· fictional pricing</small></span>";
+      b.addEventListener("click", function(){ selectEvent(ev); });
+      list.appendChild(b);
+    });
+  }
+  function selectEvent(ev){
+    if(ev.id === state.event.id) return;
+    state.event = ev;
+    state.selected.clear(); stopHold();
+    renderEvents(); renderSeats(); renderCart();
+    $("ticketEvent").textContent = ev.name;
+    $("ticketVenue").textContent = ev.venue;
+    $("ticketDate").textContent = ev.date;
+    $("mapTitle").textContent = ev.name;
+    audit("ok", "event.selected id=" + ev.id + " (demo catalogue)");
+  }
+
+  /* ---------- seat map ---------- */
+  function isTaken(seed, rowIdx, seatIdx){
+    var v = (seed * 31 + rowIdx * 17 + seatIdx * 7) % 11;
+    return v === 0 || v === 5;
+  }
+  function renderSeats(){
+    var wrap = $("seatRows"); wrap.innerHTML = "";
+    ROWS.forEach(function(r, rowIdx){
+      var rowEl = document.createElement("div"); rowEl.className = "seat-row";
+      var lab = document.createElement("span"); lab.className = "row-label"; lab.textContent = r.row;
+      rowEl.appendChild(lab);
+      for(var s=1;s<=10;s++){
+        (function(seatNum){
+          var id = r.row + seatNum;
+          var taken = isTaken(state.event.seed, rowIdx, seatNum);
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "seat cat-" + r.cat;
+          btn.textContent = seatNum;
+          btn.dataset.seat = id;
+          btn.setAttribute("aria-pressed", state.selected.has(id) ? "true" : "false");
+          btn.setAttribute("aria-label", "Seat " + id + ", " + CATEGORIES[r.cat].label + ", demo " + money(CATEGORIES[r.cat].price) + (taken ? ", taken" : ""));
+          if(taken) btn.disabled = true;
+          btn.addEventListener("click", function(){ toggleSeat(id, r.cat, btn); });
+          rowEl.appendChild(btn);
+        })(s);
+      }
+      wrap.appendChild(rowEl);
+    });
+  }
+  function toggleSeat(id, cat, btn){
+    var msg = $("seatMsg");
+    if(state.selected.has(id)){
+      state.selected.delete(id);
+      btn.setAttribute("aria-pressed","false");
+      msg.textContent = "Seat " + id + " released.";
+      audit("warn", "seat.released seat=" + id + " event=" + state.event.id);
+    } else {
+      if(state.selected.size >= MAX_SEATS){
+        msg.textContent = "Per-order cap reached (" + MAX_SEATS + " seats) — an anti-scalping control. Release a seat to choose another.";
+        audit("bad", "seat.cap_blocked max=" + MAX_SEATS + " (anti-scalping rule)");
+        return;
+      }
+      state.selected.set(id, cat);
+      btn.setAttribute("aria-pressed","true");
+      msg.textContent = "Seat " + id + " held (" + CATEGORIES[cat].label + ", demo " + money(CATEGORIES[cat].price) + ").";
+      audit("ok", "seat.held seat=" + id + " cat=" + cat + " ttl=" + HOLD_SECONDS + "s");
+      if(state.selected.size === 1) startHold();
+    }
+    if(state.selected.size === 0) stopHold();
+    renderCart();
+  }
+
+  /* ---------- hold timer ---------- */
+  function startHold(){
+    state.holdLeft = HOLD_SECONDS;
+    $("holdBox").hidden = false;
+    tickHold();
+    clearInterval(state.holdTimer);
+    state.holdTimer = setInterval(function(){
+      state.holdLeft--;
+      if(state.holdLeft <= 0){
+        stopHold();
+        state.selected.clear(); renderSeats(); renderCart();
+        $("seatMsg").textContent = "Your demo hold expired and the seats were released — exactly what the server does with an abandoned checkout.";
+        audit("bad", "hold.expired seats released (TTL)");
+        return;
+      }
+      tickHold();
+    }, 1000);
+  }
+  function tickHold(){
+    var m = Math.floor(state.holdLeft / 60), s = state.holdLeft % 60;
+    $("holdTimer").textContent = m + ":" + (s < 10 ? "0" : "") + s;
+  }
+  function stopHold(){
+    clearInterval(state.holdTimer); state.holdTimer = null; state.holdLeft = 0;
+    $("holdBox").hidden = true;
+  }
+
+  /* ---------- cart + live ticket ---------- */
+  function totals(){
+    var sub = 0;
+    state.selected.forEach(function(cat){ sub += CATEGORIES[cat].price; });
+    var fee = Math.round(sub * FEE_RATE);
+    return { sub: sub, fee: fee, grand: sub + fee };
+  }
+  function renderCart(){
+    var lines = $("cartLines"); lines.innerHTML = "";
+    var seats = Array.from(state.selected.entries()).sort();
+    seats.forEach(function(entry){
+      var id = entry[0], cat = entry[1];
+      var div = document.createElement("div"); div.className = "cart-line";
+      div.innerHTML = "<span><strong>Seat " + esc(id) + "</strong><small>" + esc(CATEGORIES[cat].label) +
+        " · " + esc(state.event.name) + '</small></span><span style="text-align:right">demo ' +
+        money(CATEGORIES[cat].price) + '<br><button type="button" data-remove="' + esc(id) + '">Remove</button></span>';
+      lines.appendChild(div);
+    });
+    lines.querySelectorAll("[data-remove]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-remove");
+        state.selected.delete(id);
+        if(state.selected.size === 0) stopHold();
+        renderSeats(); renderCart();
+        audit("warn", "seat.released seat=" + id + " (via cart)");
+      });
+    });
+    var t = totals();
+    $("cartEmpty").hidden = seats.length > 0;
+    $("totals").hidden = seats.length === 0;
+    $("subTotal").textContent = money(t.sub);
+    $("feeTotal").textContent = money(t.fee);
+    $("grandTotal").textContent = money(t.grand);
+    $("cartCount").textContent = String(seats.length);
+    $("ticketTotal").textContent = money(t.grand) + (seats.length ? " · demo" : "");
+    $("ticketSeats").textContent = seats.length
+      ? seats.map(function(e){ return e[0]; }).join(" · ")
+      : "NO SEATS YET — PICK BELOW ↓";
+    drawQr(state.event.id + ":" + seats.map(function(e){ return e[0]; }).join(","));
+  }
+  $("clearCart").addEventListener("click", function(){
+    if(state.selected.size === 0) return;
+    state.selected.clear(); stopHold(); renderSeats(); renderCart();
+    $("seatMsg").textContent = "Cart cleared, hold released.";
+    audit("warn", "cart.cleared hold released");
+  });
+  $("cartBtn").addEventListener("click", function(){
+    $("cart").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  /* ---------- checkout validation + rate-limit simulation ---------- */
+  function setErr(inputId, errId, message){
+    var input = $(inputId), err = $(errId);
+    err.textContent = message || "";
+    if(input) input.setAttribute("aria-invalid", message ? "true" : "false");
+    return !message;
+  }
+  function validate(){
+    var name = $("fName").value.trim();
+    var email = $("fEmail").value.trim();
+    var phone = $("fPhone").value.replace(/[\s-]/g, "");
+    var ok = true;
+    ok = setErr("fName","eName", name.length >= 2 && name.length <= 80 ? "" : "Enter the buyer's full name (2–80 characters).") && ok;
+    ok = setErr("fEmail","eEmail", /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) && email.length <= 254 ? "" : "Enter a valid email — the demo tickets would be sent there.") && ok;
+    ok = setErr("fPhone","ePhone", /^\+212[5-7]\d{8}$/.test(phone) || /^0[5-7]\d{8}$/.test(phone) ? "" : "Use a Moroccan number, e.g. +212 612 345 678.") && ok;
+    ok = setErr("fTerms","eTerms", $("fTerms").checked ? "" : "Please confirm you understand this is a fictional demo.") && ok;
+    return ok;
+  }
+  ["fName","fEmail","fPhone"].forEach(function(id){
+    $(id).addEventListener("input", function(){ if($(id).getAttribute("aria-invalid") === "true") validate(); });
+  });
+
+  $("checkoutForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var status = $("formStatus");
+    var now = Date.now();
+
+    if(now < state.cooldownUntil){
+      var secs = Math.ceil((state.cooldownUntil - now) / 1000);
+      status.innerHTML = '<div class="form-status bad"><strong>429 · Too many attempts (simulated).</strong> Rate limit in effect — try again in ' + secs + 's. In production this is enforced per IP and per account at the API.</div>';
+      audit("bad", "ratelimit.trip checkout cooldown=" + secs + "s");
+      return;
+    }
+    if($("fWebsite").value !== ""){
+      status.innerHTML = '<div class="form-status bad"><strong>Request rejected.</strong> Something about that submission looked automated.</div>';
+      audit("bad", "antibot.honeypot_triggered checkout rejected");
+      return;
+    }
+    if(state.selected.size === 0){
+      status.innerHTML = '<div class="form-status bad"><strong>No seats held.</strong> Pick at least one seat above first — checkout without a live hold is rejected server-side too.</div>';
+      audit("warn", "checkout.rejected reason=no_live_hold");
+      $("seats").scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+    if(!validate()){
+      state.attempts = state.attempts.filter(function(t){ return now - t < 30000; });
+      state.attempts.push(now);
+      audit("warn", "checkout.validation_failed attempt=" + state.attempts.length + "/4 in 30s");
+      if(state.attempts.length >= 4){
+        state.cooldownUntil = now + 15000;
+        state.attempts = [];
+        status.innerHTML = '<div class="form-status bad"><strong>429 · Slow down (simulated rate limit).</strong> Four invalid attempts in 30 seconds triggered a 15-second cooldown — the same token-bucket pattern shown in the architecture tabs.</div>';
+        audit("bad", "ratelimit.cooldown_started 15s after repeated invalid checkout");
+      } else {
+        status.innerHTML = '<div class="form-status bad"><strong>Check the highlighted fields.</strong> The server would reject this payload with the same rules (see the Validation tab).</div>';
+      }
+      return;
+    }
+
+    var t = totals();
+    var seats = Array.from(state.selected.keys()).sort();
+    var ref = "DEMO-" + state.event.id.toUpperCase() + "-" + seats.join("") + "-" +
+      Math.abs(seats.join("").split("").reduce(function(a,c){ return (a * 31 + c.charCodeAt(0)) | 0; }, 7) % 90000 + 10000);
+    status.innerHTML = '<div class="form-status good"><strong>Demo order placed.</strong> No payment was taken and no real ticket exists. In production, signed QR tickets would now be issued and emailed.</div>';
+    $("successPanel").hidden = false;
+    $("successText").textContent = seats.length + " seat(s) (" + seats.join(", ") + ") for " + state.event.name +
+      " — demo total " + money(t.grand) + " for " + $("fName").value.trim() + ".";
+    $("successRef").textContent = "Order ref (simulated): " + ref;
+    audit("ok", "order.created ref=" + ref + " seats=" + seats.join(",") + " total_demo=" + t.grand + "MAD idempotency=simulated");
+    audit("ok", "ticket.signed_qr_issued (simulated — rotating token, single-use)");
+    stopHold();
+    $("successPanel").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+
+  /* ---------- code tabs ---------- */
+  var tabs = Array.from(document.querySelectorAll(".tab"));
+  tabs.forEach(function(tab){
+    tab.addEventListener("click", function(){
+      tabs.forEach(function(t){ t.setAttribute("aria-selected", t === tab ? "true" : "false"); });
+      document.querySelectorAll("[data-panel]").forEach(function(p){
+        p.hidden = p.getAttribute("data-panel") !== tab.getAttribute("data-tab");
+      });
+    });
+  });
+
+  /* ---------- hero ticket tilt (transform only, pointer devices) ---------- */
+  var ticket = $("heroTicket");
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(ticket && !reduceMotion && window.matchMedia("(pointer: fine)").matches){
+    ticket.addEventListener("pointermove", function(e){
+      var r = ticket.getBoundingClientRect();
+      var x = (e.clientX - r.left) / r.width - 0.5;
+      var y = (e.clientY - r.top) / r.height - 0.5;
+      ticket.style.transform = "rotate(-1.6deg) rotateY(" + (x * 7) + "deg) rotateX(" + (-y * 7) + "deg)";
+    });
+    ticket.addEventListener("pointerleave", function(){ ticket.style.transform = ""; });
+  }
+
+  /* ---------- init ---------- */
+  renderEvents(); renderSeats(); renderCart();
+  audit("ok", "session.started role=guest (demo — no real auth on this static page)");
+  audit("ok", "catalogue.loaded events=3 source=demo_data prices=demo");
+  audit("warn", "notice: static showcase — holds, orders and this log live only in your browser");
+})();
+</script>
+</body>
+</html>
